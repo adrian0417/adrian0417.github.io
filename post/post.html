@@ -16,7 +16,6 @@
 
   <!-- Estilos separados -->
   <link rel="stylesheet" href="post.css">
-  <link rel="stylesheet" href="diagrams.css">
 </head>
 
 <body>
@@ -24,26 +23,37 @@
   <!-- BARRA SUPERIOR -->
   <header>
     <div class="header-left">
-      <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Volver al Juego</a>
+      <a href="../index.html" class="back-btn" aria-label="Volver al Juego" title="Volver al Juego">
+        <i class="fa-solid fa-arrow-left"></i><span class="back-label">Volver al Juego</span>
+      </a>
       <span class="doc-title">Publicaciones & Devlogs</span>
     </div>
+
+    <!-- Botón del índice (solo visible en móvil) -->
+    <button id="menu-btn" class="menu-btn" type="button"
+            aria-label="Abrir índice de publicaciones" aria-controls="posts-sidebar" aria-expanded="false">
+      <i class="fa-solid fa-bars"></i>
+    </button>
   </header>
 
   <!-- CONTENEDOR PRINCIPAL -->
   <div class="layout">
 
     <!-- ÍNDICE DINÁMICO DE POSTS -->
-    <aside>
+    <aside id="posts-sidebar">
       <h3>Publicaciones</h3>
       <ul id="posts-list">
         <!-- Renderizado dinámicamente desde JS -->
       </ul>
     </aside>
 
+    <!-- Fondo oscurecido tras el índice en móvil -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
     <!-- ÁREA DE LECTURA DEL ARTICLE -->
     <main>
       <div class="post-container">
-        
+
         <div class="post-header">
           <div id="post-tags" class="post-tags"></div>
           <h1 id="post-title" class="post-title">Cargando publicación...</h1>
@@ -58,6 +68,9 @@
     </main>
 
   </div>
+
+  <!-- Sesión compartida con el juego (cookies). Vive en la raíz del sitio -->
+  <script src="../session.js"></script>
 
   <!-- Carga de Base de Datos y Lógica del Blog -->
   <script src="post_data.js"></script>

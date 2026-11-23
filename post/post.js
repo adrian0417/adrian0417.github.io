@@ -5,18 +5,128 @@ document.addEventListener('DOMContentLoaded', () => {
   const postTagsEl = document.getElementById('post-tags');
   const postContentEl = document.getElementById('post-content');
 
+  // 0. ÍNDICE EN MÓVIL (drawer)
+  //    En escritorio el botón está oculto por CSS y esto no tiene efecto visible.
+  const menuBtn = document.getElementById('menu-btn');
+  const backdropEl = document.getElementById('sidebar-backdrop');
+  const mobileQuery = window.matchMedia('(max-width: 768px)');
+
+  function setSidebar(open) {
+    document.body.classList.toggle('sidebar-open', open);
+    if (!menuBtn) return;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Cerrar índice de publicaciones' : 'Abrir índice de publicaciones');
+    menuBtn.innerHTML = open ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+  }
+
+  if (menuBtn) {
+    menuBtn.addEventListener('click', () => {
+      setSidebar(!document.body.classList.contains('sidebar-open'));
+    });
+  }
+  if (backdropEl) backdropEl.addEventListener('click', () => setSidebar(false));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') setSidebar(false);
+  });
+
+  // Si se pasa de móvil a escritorio con el drawer abierto, se resetea
+  mobileQuery.addEventListener('change', e => {
+    if (!e.matches) setSidebar(false);
+  });
+
   if (typeof postsData === 'undefined' || postsData.length === 0) return;
 
   // Catálogo de series (opcional). Si no existe, todo cae en "Otros".
   const seriesList = (typeof seriesData !== 'undefined') ? seriesData : [];
   const FALLBACK_SERIES = { id: 'otros', title: 'Otros' };
 
+  const mainEl = document.querySelector('main');
+
+  // Sesión (cookies). Si session.js no está cargado, la página funciona igual sin guardar nada.
+  const session = window.PortfolioSession || null;
+  const savedReading = session ? session.reading.get() : null;
+
   // 1. LEER LA URL: Buscamos si hay un "?id=nombre-del-post"
   const urlParams = new URLSearchParams(window.location.search);
   const postIdFromUrl = urlParams.get('id');
 
-  // Determinamos el post actual (el de la URL o el primero por defecto)
-  let currentPost = postsData.find(p => p.id === postIdFromUrl) || postsData[0];
+  // Determinamos el post actual: el de la URL, si no el último leído en esta sesión, si no el primero
+  let currentPost =
+    postsData.find(p => p.id === postIdFromUrl) ||
+    (savedReading && postsData.find(p => p.id === savedReading.id)) ||
+    postsData[0];
+
+  // 1b. PROGRESO DE LECTURA (porcentaje de scroll del <main>)
+  let restoring = false;      // mientras se restaura no se guarda, para no pisar el valor
+  let cancelRestore = null;
+  let saveTimer = null;
+
+  function getProgress() {
+    const max = mainEl.scrollHeight - mainEl.clientHeight;
+    return max > 0 ? (mainEl.scrollTop / max) * 100 : 0;
+  }
+
+  function saveProgress() {
+    if (!session || restoring) return;
+    session.reading.set(currentPost.id, getProgress());
+  }
+
+  // Las imágenes y vídeos cambian la altura al cargar, así que el scroll se
+  // vuelve a aplicar cada vez que termina uno. Si el usuario toca el scroll, se cancela.
+  function restoreProgress(pct) {
+    if (cancelRestore) cancelRestore();
+    restoring = true;
+    let done = false;
+
+    const apply = () => {
+      if (done) return;
+      const max = mainEl.scrollHeight - mainEl.clientHeight;
+      mainEl.scrollTop = (max * pct) / 100;
+    };
+
+    const userEvents = ['wheel', 'touchstart', 'mousedown'];
+    const stop = () => {
+      if (done) return;
+      done = true;
+      restoring = false;
+      cancelRestore = null;
+      userEvents.forEach(ev => mainEl.removeEventListener(ev, stop));
+      window.removeEventListener('keydown', stop);
+      clearTimeout(safety);
+    };
+    cancelRestore = stop;
+
+    userEvents.forEach(ev => mainEl.addEventListener(ev, stop, { passive: true }));
+    window.addEventListener('keydown', stop);
+    const safety = setTimeout(stop, 8000); // por si algún recurso no llega a cargar nunca
+
+    apply();
+
+    const pending = [...postContentEl.querySelectorAll('img, video')].filter(m =>
+      m.tagName === 'IMG' ? !m.complete : m.readyState < 1);
+
+    if (!pending.length) { stop(); return; }
+
+    let left = pending.length;
+    pending.forEach(m => {
+      const onReady = () => { apply(); if (--left === 0) stop(); };
+      m.addEventListener(m.tagName === 'IMG' ? 'load' : 'loadedmetadata', onReady, { once: true });
+      m.addEventListener('error', onReady, { once: true });
+    });
+  }
+
+  mainEl.addEventListener('scroll', () => {
+    if (restoring) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveProgress, 200);
+  }, { passive: true });
+
+  // Al salir de la página (cerrar pestaña, volver al juego...) se guarda el último valor
+  window.addEventListener('pagehide', () => {
+    clearTimeout(saveTimer);
+    saveProgress();
+  });
 
   // 2. AGRUPAR POSTS POR SERIE
   //    - El orden de las series lo marca seriesData.
@@ -76,6 +186,8 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
         li.addEventListener('click', () => {
+          // En móvil, elegir un post cierra el índice
+          setSidebar(false);
           if (post.id === currentPost.id) return;
           loadPost(post);
           // Actualizar la URL del navegador sin recargar la página
@@ -98,7 +210,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 4. CARGAR EL CONTENIDO DEL POST
-  function loadPost(post) {
+  //    restorePct: si se pasa, se vuelve a ese % de scroll en vez de ir arriba
+  function loadPost(post, restorePct = null) {
+    if (cancelRestore) cancelRestore();
     currentPost = post;
     postTitleEl.textContent = post.title;
     postMetaEl.textContent = `${post.date} · Por Adrián Gómez-Lobo Núñez`;
@@ -118,16 +232,31 @@ document.addEventListener('DOMContentLoaded', () => {
     postContentEl.innerHTML = post.content;
 
     markActive();
-    document.querySelector('main').scrollTo(0, 0);
+
+    if (restorePct > 0) {
+      restoreProgress(restorePct);
+    } else {
+      mainEl.scrollTo(0, 0);
+      saveProgress();
+    }
   }
 
   // Inicializar la página por primera vez
   renderSidebar();
-  loadPost(currentPost);
+
+  // Si venimos del último post leído, se recupera también su progreso
+  const resumePct = (savedReading && savedReading.id === currentPost.id) ? savedReading.progress : null;
+  loadPost(currentPost, resumePct);
+
+  // Si se abrió sin ?id, se refleja en la URL el post que se ha recuperado
+  if (!postIdFromUrl || postIdFromUrl !== currentPost.id) {
+    window.history.replaceState({ id: currentPost.id }, '', `${window.location.pathname}?id=${encodeURIComponent(currentPost.id)}`);
+  }
 
   // 5. SOPORTE DE NAVEGACIÓN: botones "Atrás/Adelante" del navegador
   window.addEventListener('popstate', () => {
     const id = new URLSearchParams(window.location.search).get('id');
+    setSidebar(false);
     loadPost(postsData.find(p => p.id === id) || postsData[0]);
   });
 });

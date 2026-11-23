@@ -12,6 +12,7 @@
   --font-sans: 'Inter', sans-serif;
   --font-title: 'Bricolage Grotesque', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  --header-h: 60px;
 }
 
 * {
@@ -25,6 +26,7 @@ body {
   color: var(--text-main);
   font-family: var(--font-sans);
   height: 100vh;
+  height: 100dvh; /* evita que la barra del navegador móvil corte el contenido */
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -32,20 +34,24 @@ body {
 
 /* --- HEADER --- */
 header {
-  height: 60px;
+  height: var(--header-h);
+  flex-shrink: 0;
   background: var(--bg-sidebar);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 0 24px;
-  z-index: 10;
+  position: relative;
+  z-index: 40;
 }
 
 .header-left {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .back-btn {
@@ -56,6 +62,8 @@ header {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.2s;
 }
 
@@ -70,18 +78,47 @@ header {
   color: var(--text-bright);
   border-left: 1px solid var(--border-color);
   padding-left: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Botón del índice: oculto en escritorio */
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-bright);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.menu-btn:hover,
+.menu-btn[aria-expanded="true"] {
+  background: var(--accent-light);
+  border-color: rgba(59, 130, 246, 0.4);
 }
 
 /* --- LAYOUT --- */
 .layout {
   display: flex;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
 /* BARRA LATERAL (POSTS) */
 aside {
   width: 300px;
+  flex-shrink: 0;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-color);
   padding: 24px 0;
@@ -100,6 +137,11 @@ aside h3 {
 
 aside ul {
   list-style: none;
+}
+
+/* Fondo oscurecido: solo se usa en móvil */
+.sidebar-backdrop {
+  display: none;
 }
 
 /* Grupos de series */
@@ -168,6 +210,7 @@ aside ul {
 /* PANEL CONTENIDO */
 main {
   flex: 1;
+  min-width: 0;
   background: var(--bg-dark);
   padding: 50px 70px;
   overflow-y: auto;
@@ -187,6 +230,7 @@ main {
 
 .post-tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -199,6 +243,7 @@ main {
   font-family: var(--font-mono);
   padding: 3px 10px;
   border-radius: 20px;
+  line-height: 1.6;
 }
 
 h1.post-title {
@@ -216,11 +261,16 @@ h1.post-title {
 }
 
 /* CUERPO DEL POST */
+.post-content {
+  overflow-wrap: break-word;
+}
+
 .post-content h2 {
   font-family: var(--font-title);
   font-size: 22px;
   color: var(--text-bright);
   margin: 30px 0 12px 0;
+  line-height: 1.3;
 }
 
 .post-content p {
@@ -234,6 +284,7 @@ h1.post-title {
   font-weight: 600;
   color: var(--text-bright);
   margin: 26px 0 10px 0;
+  line-height: 1.3;
 }
 
 .post-content ul,
@@ -253,6 +304,10 @@ h1.post-title {
 
 .post-content strong {
   color: var(--text-bright);
+}
+
+.post-content a {
+  color: var(--accent-blue);
 }
 
 /* Código en línea (fuera de los bloques de código) */
@@ -327,6 +382,7 @@ figcaption, .video-caption {
   color: var(--text-muted);
   font-family: var(--font-mono);
   margin-top: 8px;
+  line-height: 1.5;
 }
 
 .post-img-group {
@@ -357,4 +413,161 @@ blockquote {
   margin: 20px 0;
   border-radius: 0 8px 8px 0;
   color: var(--text-bright);
+}
+
+/* =======================================================================
+   TABLET: menos padding lateral en el artículo
+   ======================================================================= */
+@media (max-width: 1024px) {
+  main {
+    padding: 40px 40px;
+  }
+}
+
+/* =======================================================================
+   MÓVIL: el índice pasa a ser un drawer que se abre con el botón ☰
+   ======================================================================= */
+@media (max-width: 768px) {
+  :root {
+    --header-h: 56px;
+  }
+
+  header {
+    padding: 0 14px;
+  }
+
+  .header-left {
+    gap: 12px;
+  }
+
+  .doc-title {
+    font-size: 15px;
+    padding-left: 12px;
+  }
+
+  .menu-btn {
+    display: flex;
+  }
+
+  /* Drawer */
+  aside {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    width: min(85vw, 320px);
+    z-index: 30;
+    border-right: 1px solid var(--border-color);
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.45);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  body.sidebar-open aside {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.25s ease, visibility 0s;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  body.sidebar-open .sidebar-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Áreas táctiles algo más cómodas */
+  .post-item {
+    padding: 12px 20px 12px 28px;
+  }
+
+  /* Artículo a ancho completo */
+  main {
+    padding: 28px 18px 56px;
+    line-height: 1.7;
+  }
+
+  .post-header {
+    margin-bottom: 26px;
+    padding-bottom: 16px;
+  }
+
+  h1.post-title {
+    font-size: 26px;
+  }
+
+  .post-meta {
+    font-size: 12px;
+  }
+
+  .post-content h2 {
+    font-size: 20px;
+    margin: 28px 0 10px 0;
+  }
+
+  .post-content h3 {
+    font-size: 17px;
+  }
+
+  .post-content p,
+  .post-content ul,
+  .post-content ol {
+    font-size: 16px;
+  }
+
+  .post-content ul,
+  .post-content ol {
+    padding-left: 20px;
+  }
+
+  /* El botón Copy ya no tapa la primera línea de código */
+  .code-block {
+    font-size: 12px;
+    padding: 40px 14px 14px;
+    margin: 20px 0;
+  }
+
+  .post-img-container {
+    margin: 20px 0;
+  }
+
+  /* Las parejas de imágenes pasan a ir una debajo de otra */
+  .post-img-group {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 20px 0;
+  }
+
+  .post-img-group .post-img-container {
+    margin: 10px 0;
+  }
+
+  blockquote {
+    padding: 12px 16px;
+  }
+}
+
+/* Pantallas muy estrechas: el botón de volver se queda solo con la flecha */
+@media (max-width: 480px) {
+  .back-label {
+    display: none;
+  }
+
+  .back-btn {
+    font-size: 16px;
+    padding: 6px 2px;
+  }
 }
