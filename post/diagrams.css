@@ -657,3 +657,99 @@
 .gc-hier > div:last-child { border-bottom: none; }
 .gc-hier > div > span::before { content: "\25B8"; color: var(--text-muted); margin-right: 6px; }
 .gc-hier small { color: var(--text-muted); font-size: 10.5px; white-space: nowrap; }
+
+
+/* =======================================================================
+   MÓVIL · ajustes generales de todos los diagramas
+   -----------------------------------------------------------------------
+   Varios diagramas fijan sus columnas con style="" en post_data.js, así
+   que aquí se sobreescriben con !important solo en pantallas estrechas.
+   ======================================================================= */
+@media (max-width: 760px) {
+  /* Más ancho útil dentro de cada figura */
+  .gc-figure { padding: 16px 14px; margin: 22px 0; }
+
+  /* Bloques a dos columnas con columnas fijadas en el HTML → una columna */
+  .gc-figure .gc-split[style] { grid-template-columns: 1fr !important; gap: 18px !important; }
+  .gc-figure .gc-split[style] > div { min-width: 0; }
+
+  /* Flujo de 5 pestañas (Pintor) → 3 + 2, como el de 6 */
+  .gc-figure .gc-flow[style] { grid-template-columns: repeat(3, 1fr) !important; }
+
+  /* Catálogos de formas en 6 columnas → 3 */
+  .gc-figure [style*="repeat(6,1fr)"] { grid-template-columns: repeat(3, 1fr) !important; row-gap: 14px !important; }
+
+  /* Mapa concepto/caso con primera columna de 160px */
+  .gc-map[style] { grid-template-columns: 96px 1fr !important; }
+
+  /* Tablas compactas: menos relleno y letra algo menor */
+  .gc-table { font-size: 12px; }
+  .gc-table th { font-size: 9.5px; letter-spacing: 0; padding: 6px 4px; }
+  .gc-table td { padding: 7px 4px; }
+  /* Nombres largos tipo NodeAsArticulationPoint: se parten en vez de desbordar */
+  .gc-table td:first-child code { white-space: normal; overflow-wrap: anywhere; }
+  .gc-table code { font-size: 10.5px !important; padding: 1px 4px !important; }
+
+  /* Inspector de Unity: la columna de valores puede encoger */
+  .gc-insp-row > * { min-width: 0; }
+
+  /* Árbol de decisión y rejilla de pasos un poco más estrechos */
+  .gc-tree .a { grid-template-columns: 48px 1fr; padding-left: 8px; }
+  .gc-pipe-row { margin: 10px 0; }
+}
+
+@media (max-width: 560px) {
+  /* Pipeline de acciones: una tarjeta por fila */
+  .gc-actions { grid-template-columns: 1fr; }
+  .gc-multi { grid-template-columns: repeat(3, 1fr); }
+  .gc-shapes { grid-template-columns: repeat(2, 1fr); }
+  .gc-gloss { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gc-gloss-item { padding: 10px; }
+  .gc-types { grid-template-columns: 1fr; }
+  .gc-slots { grid-template-columns: repeat(10, 1fr); }
+  .gc-scan .gc-cands { gap: 4px; }
+  .gc-cap .row { gap: 4px; }
+  .gc-funnel > div { min-width: 0; max-width: 100%; }
+}
+
+
+/* =======================================================================
+   MÓVIL · diagramas SVG anchos con scroll lateral
+   -----------------------------------------------------------------------
+   Para que un SVG ancho se deslice en móvil en vez de encogerse hasta
+   no leerse, envuélvelo en post_data.js así:
+     <span class="gc-scroll"><svg ...>...</svg></span>
+   Es un <span> y no un <div> a propósito: los diagramas por pasos eligen
+   el texto con .gc-step:nth-of-type(n), que cuenta los <div> hermanos.
+   En escritorio el envoltorio no cambia nada.
+   ======================================================================= */
+.gc-scroll { display: block; }
+
+@media (max-width: 760px) {
+  .gc-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    /* el dibujo llega hasta los bordes de la figura */
+    margin: 0 -14px;
+    padding: 0 14px 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-muted) transparent;
+  }
+  .gc-scroll > svg { min-width: 620px; }
+
+  /* Aviso de que se puede deslizar, fijo a la izquierda mientras se mueve */
+  .gc-scroll::after {
+    content: "◂ desliza para ver todo ▸";
+    display: block;
+    position: sticky;
+    left: 0;
+    width: max-content;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .gc-scroll::-webkit-scrollbar { height: 4px; }
+  .gc-scroll::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 2px; }
+}
